@@ -396,8 +396,10 @@ form.addEventListener("submit", e => {
   thanks.hidden = false;
   thanks.focus();
 
-  thanks.scrollIntoView({
+    thanks.scrollIntoView({
     behavior: reduceMotion ? "auto" : "smooth",
     block: "center"
   });
-});    
+});
+
+})();
