@@ -400,5 +400,5 @@ form.addEventListener("submit", e => {
     behavior: reduceMotion ? "auto" : "smooth",
     block: "center"
   });
-
+  });
 })();
