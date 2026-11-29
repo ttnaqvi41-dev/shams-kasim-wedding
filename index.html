@@ -223,47 +223,80 @@
     </div>
   </section>
 
-  <!-- RSVP -->
-  <section class="section rsvp" id="rsvp" aria-labelledby="rsvpTitle">
-    <svg class="section__geo" aria-hidden="true"><rect width="100%" height="100%" fill="url(#geo)"/></svg>
-    <div class="wrap wrap--form">
-      <header class="section__head reveal">
-        <svg class="orn" aria-hidden="true"><use href="#i-crescent"/></svg>
-        <h2 id="rsvpTitle">We Would Love To Have You With Us</h2>
-      </header>
+ 
+<!-- RSVP -->
+<section class="section rsvp" id="rsvp" aria-labelledby="rsvpTitle">
+  <svg class="section__geo" aria-hidden="true">
+    <rect width="100%" height="100%" fill="url(#geo)"/>
+  </svg>
 
-      <form class="form reveal" style="--d:.15s" id="rsvpForm" novalidate>
-        <div class="field">
-          <label for="fName">Full Name</label>
-          <input id="fName" name="name" type="text" autocomplete="name" required>
-          <small class="err" data-err="name"></small>
-        </div>
-        <div class="field">
-          <label for="fPhone">Mobile Number</label>
-          <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
-          <small class="err" data-err="phone"></small>
-        </div>
-        <fieldset class="field choices">
-          <legend>Will you attend?</legend>
-          <label class="choice"><input type="radio" name="attendance" value="Yes, I will be there" required><span>Yes, I will be there &#10084;&#65039;</span></label>
-          <label class="choice"><input type="radio" name="attendance" value="Sorry, I cannot attend"><span>Sorry, I cannot attend</span></label>
-          <small class="err" data-err="attendance"></small>
-        </fieldset>
-        <div class="field">
-          <label for="fMsg">Message</label>
-          <textarea id="fMsg" name="message" rows="4"></textarea>
-        </div>
-        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-        <button class="btn btn--gold btn--block" id="rsvpSubmit" type="submit">Send RSVP</button>
-        <p class="err err--form" id="rsvpError" role="alert" hidden></p>
-      </form>
+  <div class="wrap wrap--form">
+    <header class="section__head reveal">
+      <svg class="orn" aria-hidden="true"><use href="#i-crescent"/></svg>
+      <h2 id="rsvpTitle">We Would Love To Have You With Us</h2>
+    </header>
 
-      <div class="thanks" id="thanks" hidden tabindex="-1">
-        <svg aria-hidden="true"><use href="#i-crescent"/></svg>
-        <p>Thank you for being a part of our special day. &#10084;&#65039;</p>
+    <form class="form reveal" style="--d:.15s" id="rsvpForm" novalidate>
+
+      <div class="field">
+        <label for="fName">Full Name</label>
+        <input id="fName" name="name" type="text"
+          autocomplete="name" required>
+        <small class="err" data-err="name"></small>
       </div>
+
+      <div class="field">
+        <label for="fPhone">Mobile Number</label>
+        <input id="fPhone" name="phone" type="tel"
+          inputmode="tel" autocomplete="tel" required>
+        <small class="err" data-err="phone"></small>
+      </div>
+
+      <fieldset class="field choices">
+        <legend>Will you attend?</legend>
+
+        <label class="choice">
+          <input type="radio" name="attendance"
+            value="Yes, I will be there" required>
+          <span>Yes, I will be there ❤️</span>
+        </label>
+
+        <label class="choice">
+          <input type="radio" name="attendance"
+            value="Sorry, I cannot attend">
+          <span>Sorry, I cannot attend</span>
+        </label>
+
+        <small class="err" data-err="attendance"></small>
+      </fieldset>
+
+      <div class="field">
+        <label for="fMsg">Message</label>
+        <textarea id="fMsg" name="message" rows="4"></textarea>
+      </div>
+
+      <input type="text" name="_gotcha" tabindex="-1"
+        autocomplete="off"
+        style="position:absolute;left:-9999px"
+        aria-hidden="true">
+
+      <button class="btn btn--gold btn--block"
+        id="rsvpSubmit" type="submit">
+        Send RSVP
+      </button>
+
+      <p class="err err--form" id="rsvpError"
+        role="alert" hidden></p>
+    </form>
+
+    <div class="thanks" id="thanks" hidden tabindex="-1">
+      <svg aria-hidden="true"><use href="#i-crescent"/></svg>
+      <p>Thank you! Please send your RSVP message on WhatsApp to confirm your response. ❤️</p>
     </div>
-  </section>
+
+  </div>
+</section>
+
 
   <!-- CLOSING -->
   <footer class="closing">
