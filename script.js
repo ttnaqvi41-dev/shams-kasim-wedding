@@ -318,35 +318,86 @@ const weddingData = {
   addEventListener("scroll", activeNav, { passive: true }); activeNav();
 
   /* ---------- RSVP ---------- */
-  const form = $("#rsvpForm"), thanks = $("#thanks"), errBox = $("#rsvpError"), submit = $("#rsvpSubmit");
-  const setErr = (k, m) => { const n = $(`[data-err="${k}"]`); if (n) n.textContent = m || ""; };
-  form.addEventListener("submit", async e => {
-    e.preventDefault(); errBox.hidden = true;
-    const data = new FormData(form);
-    const name = (data.get("name") || "").trim(), phone = (data.get("phone") || "").trim(), att = data.get("attendance");
-    let bad = false;
-    setErr("name", ""); setErr("phone", ""); setErr("attendance", "");
-    if (name.length < 2) { setErr("name", "Please enter your full name."); bad = true; }
-    if (!/^[+()\d][\d\s()+-]{6,}$/.test(phone)) { setErr("phone", "Please enter a valid mobile number."); bad = true; }
-    if (!att) { setErr("attendance", "Please let us know if you can attend."); bad = true; }
-    if (bad) { const f = $(".err:not(:empty)", form); if (f) f.closest(".field").querySelector("input,textarea")?.focus(); return; }
-    if (data.get("_gotcha")) return; // bot trap
+  
+const form = $("#rsvpForm"),
+  thanks = $("#thanks"),
+  errBox = $("#rsvpError"),
+  submit = $("#rsvpSubmit");
 
-    const payload = { name, phone, attendance: att, message: (data.get("message") || "").trim(), sentAt: new Date().toISOString() };
-    submit.disabled = true; submit.textContent = "Sending…";
-    try {
-      if (weddingData.rsvpEndpoint) {
-        const r = await fetch(weddingData.rsvpEndpoint, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload) });
-        if (!r.ok) throw new Error("bad status");
-      } else {
-        // No backend configured: keep a copy on this device only (see README to connect Formspree).
-        try { const all = JSON.parse(localStorage.getItem("rsvp-local") || "[]"); all.push(payload); localStorage.setItem("rsvp-local", JSON.stringify(all)); } catch (_) { }
-      }
-      form.hidden = true; thanks.hidden = false; thanks.focus();
-      thanks.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    } catch (err) {
-      errBox.textContent = "Sorry, we could not send your RSVP. Please check your connection and try again."; errBox.hidden = false;
-      submit.disabled = false; submit.textContent = "Send RSVP";
-    }
+// Replace with groom's WhatsApp number.
+// Use country code, without + or spaces.
+const groomWhatsApp = "917096567214";
+
+const setErr = (k, m) => {
+  const n = $(`[data-err="${k}"]`);
+  if (n) n.textContent = m || "";
+};
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  errBox.hidden = true;
+
+  const data = new FormData(form);
+
+  const name = (data.get("name") || "").trim();
+  const phone = (data.get("phone") || "").trim();
+  const att = data.get("attendance");
+
+  let bad = false;
+
+  setErr("name", "");
+  setErr("phone", "");
+  setErr("attendance", "");
+
+  if (name.length < 2) {
+    setErr("name", "Please enter your full name.");
+    bad = true;
+  }
+
+  if (!/^[+()\d][\d\s()+-]{6,}$/.test(phone)) {
+    setErr("phone", "Please enter a valid mobile number.");
+    bad = true;
+  }
+
+  if (!att) {
+    setErr("attendance", "Please let us know if you can attend.");
+    bad = true;
+  }
+
+  if (bad) {
+    const f = $(".err:not(:empty)", form);
+    if (f) f.closest(".field").querySelector("input,textarea")?.focus();
+    return;
+  }
+
+  if (data.get("_gotcha")) return;
+
+  const message =
+    `💍 WEDDING RSVP – Shams & Kasim ❤️\n\n` +
+    `Guest Name: ${name}\n` +
+    `Phone Number: ${phone}\n` +
+    `Attendance: ${att}\n` +
+    `Message: ${(data.get("message") || "").trim()}\n\n` +
+    `Sent from the wedding invitation website.`;
+
+  const whatsappURL =
+    `https://wa.me/${groomWhatsApp}?text=${encodeURIComponent(message)}`;
+
+  const whatsappWindow = window.open(whatsappURL, "_blank");
+
+  if (!whatsappWindow) {
+    errBox.textContent =
+      "Please allow pop-ups to open WhatsApp and send your RSVP.";
+    errBox.hidden = false;
+    return;
+  }
+
+  form.hidden = true;
+  thanks.hidden = false;
+  thanks.focus();
+
+  thanks.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "center"
   });
-})();
+});    
