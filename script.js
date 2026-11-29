@@ -37,8 +37,7 @@ const weddingData = {
   ],
 
   /* Music: once you add an MP3, change null to "assets/wedding-music.mp3". While null, no music button appears. */
-  musicFile: null,
-
+  musicFile: "assets/Bismillah-Kailash-Kher-Hindi-1.mp3",
   /* RSVP: paste a Formspree URL (https://formspree.io/f/xxxxxxx) to receive responses by email.
      Leave "" and responses are only saved on the guest's own device (nothing reaches you). */
   rsvpEndpoint: "",
