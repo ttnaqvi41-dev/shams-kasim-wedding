@@ -124,28 +124,49 @@ const weddingData = {
   });
 
   /* ---------- gallery ---------- */
+ /* ---------- gallery ---------- */
   const gal = $("#gallery");
   const lightboxItems = [];
-  weddingData.gallery.forEach(async (g, i) => {
-    const ok = g.src ? await imageExists(g.src) : false;
-    const cell = el(ok ? "button" : "div", "g reveal" + (g.wide ? " g--wide" : "") + (ok ? "" : " g--ph"));
-    cell.style.setProperty("--d", (i % 3) * 0.12 + "s");
-    if (ok) {
-      cell.type = "button"; cell.setAttribute("aria-label", "Open photo: " + g.alt);
-      const im = new Image(); im.src = g.src; im.alt = g.alt; im.loading = "lazy"; im.decoding = "async";
-      im.onload = () => im.classList.add("is-loaded"); if (im.complete) im.classList.add("is-loaded");
-      cell.appendChild(im);
-      cell.addEventListener("click", () => openLB(lightboxItems.findIndex(x => x.src === g.src && x.idx === i)));
-    } else {
-      cell.appendChild(icon("i-star")); cell.appendChild(el("span", "", "Your photo here"));
-      cell.appendChild(el("small", "", g.slot || g.src || ""));
-    }
-    cell.dataset.order = i; gal.appendChild(cell);
-    if (ok) lightboxItems.push({ src: g.src, alt: g.alt, idx: i });
-    // keep DOM in config order even though checks resolve out of order
-    $$(".g", gal).sort((a, b) => a.dataset.order - b.dataset.order).forEach(n => gal.appendChild(n));
-    lightboxItems.sort((a, b) => a.idx - b.idx);
-    observe(cell);
+
+  Promise.all(
+    weddingData.gallery.map(async (g, i) => ({
+      ...g,
+      idx: i,
+      ok: g.src ? await imageExists(g.src) : false
+    }))
+  ).then(results => {
+    results.forEach((g, i) => {
+      const cell = el(
+        g.ok ? "button" : "div",
+        "g reveal" + (g.wide ? " g--wide" : "") + (g.ok ? "" : " g--ph")
+      );
+      cell.style.setProperty("--d", (i % 3) * 0.12 + "s");
+
+      if (g.ok) {
+        const lbIndex = lightboxItems.length;
+        lightboxItems.push({ src: g.src, alt: g.alt });
+
+        cell.type = "button";
+        cell.setAttribute("aria-label", "Open photo: " + g.alt);
+
+        const im = new Image();
+        im.src = g.src;
+        im.alt = g.alt;
+        im.decoding = "async";
+        im.onload = () => im.classList.add("is-loaded");
+        if (im.complete) im.classList.add("is-loaded");
+
+        cell.appendChild(im);
+        cell.addEventListener("click", () => openLB(lbIndex));
+      } else {
+        cell.appendChild(icon("i-star"));
+        cell.appendChild(el("span", "", "Your photo here"));
+        cell.appendChild(el("small", "", g.slot || g.src || ""));
+      }
+
+      gal.appendChild(cell);
+      observe(cell);
+    });
   });
 
   /* ---------- lightbox ---------- */
