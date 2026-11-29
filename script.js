@@ -38,6 +38,7 @@ const weddingData = {
 
   /* Music: once you add an MP3, change null to "assets/wedding-music.mp3". While null, no music button appears. */
   musicFile: "assets/Bismillah-Kailash-Kher-Hindi-1.mp3",
+
   /* RSVP: paste a Formspree URL (https://formspree.io/f/xxxxxxx) to receive responses by email.
      Leave "" and responses are only saved on the guest's own device (nothing reaches you). */
   rsvpEndpoint: "",
@@ -95,6 +96,12 @@ const weddingData = {
     return new Promise(res => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = src; });
   }
 
+  /* ---------- scroll reveal ---------- */
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { threshold: 0.05, rootMargin: "0px 0px 40px 0px" });
+  }
+  function observe(n) { if (io) io.observe(n); else n.classList.add("is-in"); }
+
   /* ---------- events timeline ---------- */
   const tl = $("#timeline");
   weddingData.events.forEach((e, i) => {
@@ -123,49 +130,47 @@ const weddingData = {
   });
 
   /* ---------- gallery ---------- */
- /* ---------- gallery ---------- */
   const gal = $("#gallery");
   const lightboxItems = [];
 
-  Promise.all(
-    weddingData.gallery.map(async (g, i) => ({
-      ...g,
-      idx: i,
-      ok: g.src ? await imageExists(g.src) : false
-    }))
-  ).then(results => {
-    results.forEach((g, i) => {
-      const cell = el(
-        g.ok ? "button" : "div",
-        "g reveal" + (g.wide ? " g--wide" : "") + (g.ok ? "" : " g--ph")
-      );
-      cell.style.setProperty("--d", (i % 3) * 0.12 + "s");
+  function makePlaceholder(cell, g) {
+    const ph = el("div", "g g--ph is-in" + (g.wide ? " g--wide" : ""));
+    ph.appendChild(icon("i-star"));
+    ph.appendChild(el("span", "", "Your photo here"));
+    ph.appendChild(el("small", "", g.slot || g.src || ""));
+    if (cell && cell.parentNode) cell.replaceWith(ph);
+    else gal.appendChild(ph);
+  }
 
-      if (g.ok) {
-        const lbIndex = lightboxItems.length;
-        lightboxItems.push({ src: g.src, alt: g.alt });
+  weddingData.gallery.forEach((g, i) => {
+    if (!g.src) {
+      makePlaceholder(null, g);
+      return;
+    }
 
-        cell.type = "button";
-        cell.setAttribute("aria-label", "Open photo: " + g.alt);
+    const cell = el("button", "g is-in" + (g.wide ? " g--wide" : ""));
+    cell.type = "button";
+    cell.setAttribute("aria-label", "Open photo: " + g.alt);
 
-        const im = new Image();
-        im.src = g.src;
-        im.alt = g.alt;
-        im.decoding = "async";
-        im.onload = () => im.classList.add("is-loaded");
-        if (im.complete) im.classList.add("is-loaded");
+    const item = { src: g.src, alt: g.alt, idx: i };
+    lightboxItems.push(item);
 
-        cell.appendChild(im);
-        cell.addEventListener("click", () => openLB(lbIndex));
-      } else {
-        cell.appendChild(icon("i-star"));
-        cell.appendChild(el("span", "", "Your photo here"));
-        cell.appendChild(el("small", "", g.slot || g.src || ""));
-      }
+    const im = new Image();
+    im.alt = g.alt;
+    im.classList.add("is-loaded");
+    im.onerror = () => {
+      const rmIdx = lightboxItems.indexOf(item);
+      if (rmIdx > -1) lightboxItems.splice(rmIdx, 1);
+      makePlaceholder(cell, g);
+    };
+    im.src = g.src;
 
-      gal.appendChild(cell);
-      observe(cell);
+    cell.appendChild(im);
+    cell.addEventListener("click", () => {
+      const currentIdx = lightboxItems.indexOf(item);
+      if (currentIdx > -1) openLB(currentIdx);
     });
+    gal.appendChild(cell);
   });
 
   /* ---------- lightbox ---------- */
@@ -210,7 +215,7 @@ const weddingData = {
   });
 
   /* ---------- countdown ---------- */
-  const cdEl = $("#cd"), cdDone = $("#cdDone"), cdNote = $("#cdNote"), calBtn = $("#calBtn"), calHint = $("#calHint");
+  const cdEl = $("#cd"), cdDone = $("#cdDone"), cdNote = $("#cdNote"), calBtn = $("#calBtn");
   const cells = { d: $("#cdD"), h: $("#cdH"), m: $("#cdM"), s: $("#cdS") };
   const pad = n => String(n).padStart(2, "0");
   function setCell(k, v) { const c = cells[k]; if (c.textContent !== v) { c.textContent = v; if (!reduceMotion) { c.classList.remove("tick"); void c.offsetWidth; c.classList.add("tick"); } } }
@@ -248,11 +253,7 @@ const weddingData = {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
-  /* ---------- scroll reveal ---------- */
-  if ("IntersectionObserver" in window && !reduceMotion) {
-    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { threshold: 0.15, rootMargin: "0px 0px -6% 0px" });
-  }
-  function observe(n) { if (io) io.observe(n); else n.classList.add("is-in"); }
+  /* ---------- observe static reveal elements ---------- */
   $$(".reveal, .line").forEach(observe);
 
   /* ---------- parallax ---------- */
@@ -291,32 +292,62 @@ const weddingData = {
   }
 
   /* ---------- music ---------- */
-  const bgm = $("#bgm"), musicBtn = $("#musicBtn"); let musicOK = false;
-  // Probe the file with an Audio element (works on file:// and http://). Missing file => no music button.
-  (function probe() { if (!weddingData.musicFile) return; const t = new Audio(); t.preload = "metadata"; t.addEventListener("loadedmetadata", () => { musicOK = true; prepMusic(); }); t.addEventListener("error", () => { }); t.src = weddingData.musicFile; })();
-  function prepMusic() { bgm.src = weddingData.musicFile; bgm.volume = .55; }
+  const bgm = $("#bgm");
+  const musicBtn = $("#musicBtn");
+
+  if (weddingData.musicFile) {
+    bgm.src = weddingData.musicFile;
+    bgm.loop = true;
+    bgm.volume = 0.55;
+    bgm.preload = "auto";
+  }
+
   function updateMusicUI() {
     const on = !bgm.paused;
-    musicBtn.classList.toggle("is-playing", on); musicBtn.setAttribute("aria-pressed", String(on));
+    musicBtn.classList.toggle("is-playing", on);
+    musicBtn.setAttribute("aria-pressed", String(on));
     musicBtn.setAttribute("aria-label", on ? "Pause music" : "Play music");
     musicBtn.firstElementChild.innerHTML = on ? "&#9834;" : "&#128263;";
   }
-  musicBtn.addEventListener("click", () => { if (bgm.paused) bgm.play().catch(() => { }); else bgm.pause(); });
-  bgm.addEventListener("play", updateMusicUI); bgm.addEventListener("pause", updateMusicUI);
+
+  musicBtn.addEventListener("click", () => {
+    if (bgm.paused) {
+      bgm.play().then(updateMusicUI).catch(() => {
+        alert("Unable to play music. Please check the audio file.");
+      });
+    } else {
+      bgm.pause();
+    }
+  });
+
+  bgm.addEventListener("play", updateMusicUI);
+  bgm.addEventListener("pause", updateMusicUI);
   bgm.addEventListener("error", () => { musicBtn.hidden = true; });
 
   /* ---------- open invitation ---------- */
   const cover = $("#cover"), openBtn = $("#openBtn");
   function open() {
-    cover.classList.add("is-open"); document.body.classList.remove("is-locked"); document.body.classList.add("is-open");
+    cover.classList.add("is-open");
+    document.body.classList.remove("is-locked");
+    document.body.classList.add("is-open");
     scrollTo(0, 0);
-    if (musicOK) { musicBtn.hidden = false; bgm.play().catch(() => { }).finally(updateMusicUI); }
-    setTimeout(() => { cover.style.display = "none"; if (raf) cancelAnimationFrame(raf); $("#home .hero__inner").focus?.(); }, 1800);
+
+    if (weddingData.musicFile) {
+      musicBtn.hidden = false;
+      bgm.play()
+        .then(updateMusicUI)
+        .catch(() => {
+          updateMusicUI();
+        });
+    }
+
+    setTimeout(() => {
+      cover.style.display = "none";
+      if (raf) cancelAnimationFrame(raf);
+      $("#home .hero__inner").focus?.();
+    }, 1800);
   }
   openBtn.addEventListener("click", open);
-  // show music button only once we know the file exists (even if user opens without music started)
-  const showMusicWhenReady = setInterval(() => { if (musicOK) { if (document.body.classList.contains("is-open")) musicBtn.hidden = false; clearInterval(showMusicWhenReady); } }, 400);
-  setTimeout(() => clearInterval(showMusicWhenReady), 6000);
 
   /* ---------- loader ---------- */
   const hideLoader = () => { $("#loader").classList.add("is-done"); };
@@ -338,87 +369,83 @@ const weddingData = {
   addEventListener("scroll", activeNav, { passive: true }); activeNav();
 
   /* ---------- RSVP ---------- */
-  
-const form = $("#rsvpForm"),
-  thanks = $("#thanks"),
-  errBox = $("#rsvpError"),
-  submit = $("#rsvpSubmit");
+  const form = $("#rsvpForm"),
+    thanks = $("#thanks"),
+    errBox = $("#rsvpError");
 
-// Replace with groom's WhatsApp number.
-// Use country code, without + or spaces.
-const groomWhatsApp = "917096567214";
+  const groomWhatsApp = "917096567214";
 
-const setErr = (k, m) => {
-  const n = $(`[data-err="${k}"]`);
-  if (n) n.textContent = m || "";
-};
+  const setErr = (k, m) => {
+    const n = $(`[data-err="${k}"]`);
+    if (n) n.textContent = m || "";
+  };
 
-form.addEventListener("submit", e => {
-  e.preventDefault();
-  errBox.hidden = true;
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    errBox.hidden = true;
 
-  const data = new FormData(form);
+    const data = new FormData(form);
 
-  const name = (data.get("name") || "").trim();
-  const phone = (data.get("phone") || "").trim();
-  const att = data.get("attendance");
+    const name = (data.get("name") || "").trim();
+    const phone = (data.get("phone") || "").trim();
+    const att = data.get("attendance");
 
-  let bad = false;
+    let bad = false;
 
-  setErr("name", "");
-  setErr("phone", "");
-  setErr("attendance", "");
+    setErr("name", "");
+    setErr("phone", "");
+    setErr("attendance", "");
 
-  if (name.length < 2) {
-    setErr("name", "Please enter your full name.");
-    bad = true;
-  }
+    if (name.length < 2) {
+      setErr("name", "Please enter your full name.");
+      bad = true;
+    }
 
-  if (!/^[+()\d][\d\s()+-]{6,}$/.test(phone)) {
-    setErr("phone", "Please enter a valid mobile number.");
-    bad = true;
-  }
+    if (!/^[+()\d][\d\s()+-]{6,}$/.test(phone)) {
+      setErr("phone", "Please enter a valid mobile number.");
+      bad = true;
+    }
 
-  if (!att) {
-    setErr("attendance", "Please let us know if you can attend.");
-    bad = true;
-  }
+    if (!att) {
+      setErr("attendance", "Please let us know if you can attend.");
+      bad = true;
+    }
 
-  if (bad) {
-    const f = $(".err:not(:empty)", form);
-    if (f) f.closest(".field").querySelector("input,textarea")?.focus();
-    return;
-  }
+    if (bad) {
+      const f = $(".err:not(:empty)", form);
+      if (f) f.closest(".field").querySelector("input,textarea")?.focus();
+      return;
+    }
 
-  if (data.get("_gotcha")) return;
+    if (data.get("_gotcha")) return;
 
-  const message =
-    `💍 WEDDING RSVP – Shams & Kasim ❤️\n\n` +
-    `Guest Name: ${name}\n` +
-    `Phone Number: ${phone}\n` +
-    `Attendance: ${att}\n` +
-    `Message: ${(data.get("message") || "").trim()}\n\n` +
-    `Sent from the wedding invitation website.`;
+    const message =
+      `💍 WEDDING RSVP – Shams & Kasim ❤️\n\n` +
+      `Guest Name: ${name}\n` +
+      `Phone Number: ${phone}\n` +
+      `Attendance: ${att}\n` +
+      `Message: ${(data.get("message") || "").trim()}\n\n` +
+      `Sent from the wedding invitation website.`;
 
-  const whatsappURL =
-    `https://wa.me/${groomWhatsApp}?text=${encodeURIComponent(message)}`;
+    const whatsappURL =
+      `https://wa.me/${groomWhatsApp}?text=${encodeURIComponent(message)}`;
 
-  const whatsappWindow = window.open(whatsappURL, "_blank");
+    const whatsappWindow = window.open(whatsappURL, "_blank");
 
-  if (!whatsappWindow) {
-    errBox.textContent =
-      "Please allow pop-ups to open WhatsApp and send your RSVP.";
-    errBox.hidden = false;
-    return;
-  }
+    if (!whatsappWindow) {
+      errBox.textContent =
+        "Please allow pop-ups to open WhatsApp and send your RSVP.";
+      errBox.hidden = false;
+      return;
+    }
 
-  form.hidden = true;
-  thanks.hidden = false;
-  thanks.focus();
+    form.hidden = true;
+    thanks.hidden = false;
+    thanks.focus();
 
     thanks.scrollIntoView({
-    behavior: reduceMotion ? "auto" : "smooth",
-    block: "center"
-  });
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "center"
+    });
   });
 })();
